@@ -14,7 +14,6 @@ export default defineConfig({
     'canvaskit-wasm',
     'culori',
     'diff',
-    'expr-eval',
     'fflate',
     'fontoxpath',
     'fzstd',
