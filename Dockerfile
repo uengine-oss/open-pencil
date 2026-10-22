@@ -13,7 +13,32 @@
 # 28/29 가 나왔다 (그 전에는 0/27).
 #
 # bun 은 로컬 개발(1.4.2)과 같은 1.4 계열로 맞춘다.
-FROM oven/bun:1.4-slim
+# ⚠ **베이스를 `oven/bun:1.4-slim` 에서 Ubuntu 24.04 로 옮겼다** (2026-10-22).
+#
+# bun 의 slim 은 Debian trixie 위에 있고, trixie 의 `zlib` 에 CVE-2026-85091 이
+# 걸렸는데 **데비안이 고친 판을 안 냈다**(trixie·sid 모두 vulnerable, #1146895).
+# 이 이미지에 남은 마지막 1건이 그것이었다.
+#
+# ⚠ **alpine 변형도 답이 아니다** — `oven/bun:1.4-alpine` 역시 `zlib 1.3.2-r0`
+#   으로 1건이다(실측). 베이스 종류가 아니라 **배포판이 고쳤느냐**가 가름자다.
+#     debian:trixie-slim  0C 1H · alpine(bun) 0C 1H · **ubuntu:24.04 0C 0H**
+#
+# bun 은 단일 바이너리라 공식 이미지를 안 써도 된다 — **바이너리만 가져온다.**
+# 판은 `oven/bun:1.4-slim` 에서 그대로 복사하므로 **쓰던 bun 과 같은 판**이다.
+FROM oven/bun:1.4-slim AS bun-bin
+
+FROM ubuntu:24.04
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    PATH=/usr/local/bin:$PATH
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=bun-bin /usr/local/bin/bun /usr/local/bin/bun
+RUN ln -sf /usr/local/bin/bun /usr/local/bin/bunx \
+    && bun --version
 
 WORKDIR /app
 
